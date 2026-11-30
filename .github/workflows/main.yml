@@ -61,7 +61,7 @@ jobs:
                 --restore-last-session \
                 --profile-directory="Profile $i" \
                 --propagate-iph-for-testing &
-                sleep 5
+                sleep 10
             done
           '
 
@@ -74,12 +74,24 @@ jobs:
 
       - name: Create Webtop Public Link
         run: |
-          nohup cloudflared tunnel --url http://localhost:6080 > tunnel.log 2>&1 &
-          sleep 10
+          nohup cloudflared tunnel --protocol http2 --url http://localhost:6080 > tunnel.log 2>&1 </dev/null &
+
+          LINK=""
+          for i in {1..30}; do
+            LINK=$(grep -o 'https://[-a-zA-Z0-9]*\.trycloudflare\.com' tunnel.log | head -n 1 || true)
+            if [ -n "$LINK" ]; then
+              break
+            fi
+            sleep 2
+          done
 
           echo "=============================="
           echo "WEBTOP PUBLIC LINK:"
-          grep -o 'https://[-a-zA-Z0-9]*\.trycloudflare\.com' tunnel.log || true
+          if [ -n "$LINK" ]; then
+            echo "$LINK"
+          else
+            cat tunnel.log
+          fi
           echo "=============================="
 
       - name: Keep Webtop Running
