@@ -74,39 +74,12 @@ jobs:
 
       - name: Create Webtop Public Link
         run: |
-          nohup cloudflared tunnel --no-autoupdate --url http://localhost:6080 > tunnel.log 2>&1 &
-          CLOUDFLARED_PID=$!
-
-          echo "Menunggu Cloudflare Tunnel mendapatkan URL..."
-
-          for i in {1..60}; do
-            if grep -qE 'https://[-a-zA-Z0-9]+\.trycloudflare\.com' tunnel.log; then
-              break
-            fi
-
-            if ! kill -0 $CLOUDFLARED_PID 2>/dev/null; then
-              echo "Cloudflared berhenti. Log:"
-              cat tunnel.log
-              exit 1
-            fi
-
-            sleep 5
-          done
+          nohup cloudflared tunnel --url http://localhost:6080 > tunnel.log 2>&1 &
+          sleep 10
 
           echo "=============================="
           echo "WEBTOP PUBLIC LINK:"
-
-          PUBLIC_URL=$(grep -oE 'https://[-a-zA-Z0-9]+\.trycloudflare\.com' tunnel.log | head -n 1)
-
-          if [ -n "$PUBLIC_URL" ]; then
-            echo "$PUBLIC_URL"
-            echo "WEBTOP_PUBLIC_URL=$PUBLIC_URL" >> "$GITHUB_ENV"
-          else
-            echo "URL belum ditemukan. Cloudflared log:"
-            cat tunnel.log
-            exit 1
-          fi
-
+          grep -o 'https://[-a-zA-Z0-9]*\.trycloudflare\.com' tunnel.log || true
           echo "=============================="
 
       - name: Keep Webtop Running
